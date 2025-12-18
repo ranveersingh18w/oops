@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ OOP Explorer - 2025 Lab Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <!-- JSCPP removed in favor of Piston API -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains+Mono', monospace; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 350px;
+            max-height: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Editor Styling */
+        #code-editor {
+            font-family: 'JetBrains+Mono', monospace;
+            line-height: 1.5;
+            tab-size: 4;
+            caret-color: #a855f7; /* Purple caret */
+        }
+        
+        .cursor-blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+    <!-- 
+    Application Plan:
+    1. Structure: Dashboard for stats, Sidebar for Nav, Main Editor View.
+    2. Data: 22 C++ files mapped to Q1-Q22.
+    3. Interaction: 
+       - Editable Textarea for code.
+       - "Copy" uses execCommand for robustness to fix the permissions error.
+       - "Run" uses JSCPP to execute C++ code in the browser.
+    -->
+</head>
+<body class="bg-slate-900 text-slate-200 h-screen flex overflow-hidden">
+
+    <!-- Mobile Nav Toggle -->
+    <button id="mobile-menu-btn" class="md:hidden fixed bottom-6 right-6 z-50 bg-indigo-600 text-white p-4 rounded-full shadow-2xl hover:bg-indigo-500 transition-colors">
+        ☰
+    </button>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="bg-slate-950 border-r border-slate-800 w-72 flex-shrink-0 h-full flex flex-col fixed md:relative transform -translate-x-full md:translate-x-0 transition-transform duration-300 z-40">
+        <div class="p-6 border-b border-slate-800">
+            <h1 class="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                <span class="text-indigo-500 text-2xl">⚡</span> CPP LAB
+            </h1>
+            <p class="text-xs text-slate-500 mt-1 uppercase tracking-widest">2025 Syllabus • 22 Questions</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-4 space-y-6" id="nav-container">
+            <!-- Content Injected via JS -->
+        </nav>
+
+        <div class="p-4 bg-slate-900 border-t border-slate-800">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Progress</span>
+                <span id="progress-percent" class="text-xs font-bold text-indigo-400">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-500 h-full rounded-full w-0 transition-all duration-700"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-hidden relative flex flex-col w-full bg-slate-900">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboard-view" class="flex-1 overflow-y-auto p-6 md:p-12">
+            <div class="max-w-5xl mx-auto">
+                <header class="mb-10 text-center md:text-left">
+                    <h2 class="text-4xl font-bold text-white mb-4">C++ OOP Lab Explorer</h2>
+                    <p class="text-lg text-slate-400 max-w-3xl">
+                        Interactive environment for the 22 core OOP experiments. Edit code, simulate execution, and master C++ concepts.
+                    </p>
+                </header>
+
+                <!-- Stats Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-12">
+                    <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                        <div class="text-slate-400 text-xs font-bold uppercase mb-1">Questions</div>
+                        <div class="text-3xl font-bold text-white">22</div>
+                    </div>
+                    <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                        <div class="text-slate-400 text-xs font-bold uppercase mb-1">Modules</div>
+                        <div class="text-3xl font-bold text-indigo-400">6</div>
+                    </div>
+                    <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                        <div class="text-slate-400 text-xs font-bold uppercase mb-1">Templates</div>
+                        <div class="text-3xl font-bold text-emerald-400">Active</div>
+                    </div>
+                    <div class="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                        <div class="text-slate-400 text-xs font-bold uppercase mb-1">File I/O</div>
+                        <div class="text-3xl font-bold text-amber-400">Active</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700">
+                        <h3 class="font-bold text-white mb-6">Topic Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="topicChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-indigo-600 text-white p-6 rounded-2xl shadow-lg hover:bg-indigo-700 transition-colors cursor-pointer" onclick="app.loadExperiment(0)">
+                            <h3 class="font-bold text-xl mb-2">Start Q1: Basics</h3>
+                            <p class="text-indigo-100 text-sm">Room Area & Volume Calculation</p>
+                        </div>
+                        <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700">
+                            <h4 class="font-bold text-white mb-2">Advanced Jump</h4>
+                            <div class="flex flex-wrap gap-2 mt-4">
+                                <button onclick="app.loadExperiment(19)" class="text-xs font-bold bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1 rounded hover:bg-slate-600">Q20 Abstraction</button>
+                                <button onclick="app.loadExperiment(20)" class="text-xs font-bold bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1 rounded hover:bg-slate-600">Q21 File Handling</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EXPERIMENT VIEW -->
+        <div id="experiment-view" class="flex-1 overflow-hidden bg-slate-900 hidden flex flex-col">
+            <!-- Header -->
+            <div class="bg-slate-950 border-b border-slate-800 px-6 py-3 flex justify-between items-center shadow-md z-10">
+                <div class="flex items-center gap-4">
+                    <button onclick="app.showDashboard()" class="text-slate-400 hover:text-white transition-colors flex items-center gap-1">
+                        <span>←</span> <span class="hidden sm:inline">Dashboard</span>
+                    </button>
+                    <div class="h-6 w-px bg-slate-800 mx-2"></div>
+                    <div>
+                        <div id="exp-category" class="text-[10px] font-bold uppercase tracking-widest text-indigo-500">Category</div>
+                        <h2 id="exp-title" class="font-bold text-white truncate max-w-[200px] md:max-w-md">Title</h2>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="app.prevExp()" id="btn-prev" class="px-3 py-1.5 border border-slate-700 rounded text-slate-400 hover:bg-slate-800 hover:text-white disabled:opacity-30 text-sm">Prev</button>
+                    <button onclick="app.nextExp()" id="btn-next" class="px-3 py-1.5 bg-indigo-600 text-white rounded hover:bg-indigo-500 disabled:opacity-30 text-sm font-semibold shadow-lg shadow-indigo-500/20">Next</button>
+                </div>
+            </div>
+
+            <!-- Editor & Terminal Split -->
+            <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+                
+                <!-- Left: Editor (60%) -->
+                <div class="flex-1 flex flex-col border-r border-slate-800 min-h-[50%] lg:min-h-full">
+                    <div class="bg-[#0f172a] px-4 py-2 flex justify-between items-center border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+                            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                            <span class="ml-2 text-xs font-mono text-slate-400">main.cpp</span>
+                        </div>
+                        <button onclick="app.copyCode()" class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 px-2 py-1 rounded transition-all">
+                            <span id="copy-icon">📋</span> <span id="copy-text">COPY CODE</span>
+                        </button>
+                    </div>
+                    <div class="relative flex-1 bg-[#1e293b]">
+                        <textarea id="code-editor" class="w-full h-full p-6 bg-[#1e293b] text-slate-300 resize-none focus:outline-none text-sm font-mono leading-relaxed" spellcheck="false" placeholder="// Enter C++ code here..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Right: Terminal & Info (40%) -->
+                <div class="lg:w-[450px] flex flex-col bg-slate-900">
+                    <!-- Info Panel -->
+                    <div class="p-6 border-b border-slate-800 bg-slate-900/50 overflow-y-auto max-h-[40%]">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Task Description</h3>
+                        <p id="exp-question" class="text-sm text-slate-300 leading-relaxed italic border-l-2 border-indigo-500 pl-3">
+                            Question text...
+                        </p>
+                    </div>
+
+                    <!-- Visualizer -->
+                    <div class="flex-1 p-6 border-b border-slate-800 flex flex-col justify-center items-center bg-slate-900">
+                         <h3 class="text-[10px] font-bold text-slate-600 uppercase tracking-widest mb-4 w-full text-center">Memory / Logic Visualization</h3>
+                         <div id="viz-container" class="w-full flex justify-center">
+                             <!-- Viz injected here -->
+                         </div>
+                    </div>
+
+                    <!-- Terminal -->
+                    <div class="bg-black flex flex-col h-[35%] min-h-[150px]">
+                        <div class="bg-slate-800 px-4 py-2 flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Console Output</span>
+                            <button onclick="app.runCode()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-3 py-1 rounded transition-all flex items-center gap-1 shadow-lg shadow-emerald-500/20">
+                                <span>▶</span> RUN CODE
+                            </button>
+                        </div>
+                        <div id="terminal-output" class="p-4 font-mono text-xs text-emerald-500 overflow-y-auto flex-1 leading-5 whitespace-pre-wrap">Terminal ready...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+<script>
+    // --- FULL DATASET (22 QUESTIONS) ---
+    // Content derived strictly from uploaded files and mapped to Q1-Q22 order.
+    const labData = [
+        {
+            id: 1, title: "Room Area & Volume", category: "Basics", vizType: "object",
+            output: "Area of Room =  1309\nVolume of Room =  25132.8",
+            code: `/*Write a C++ program using a class Room that contains length, breadth, and height as 
+data members. Include member functions to calculate the area and volume of the room.
+Create an object, assign values to its data members, and display the area and volume.*/
+#include <iostream>
+using namespace std;
+// create a class
+class Room {
+   public:
+  		  double length;
+  		  double breadth;
+   		  double height;
+  		  double calculate_area() {
+      	  	return length * breadth;
+    	}
+ 	   double calculate_volume() {
+ 	   	    return length * breadth * height;
+ 	   }
+};
+int main() {
+    // create object of Room class
+   	 Room room1;
+    // assign values to data members
+    	room1.length = 42.5;
+    	room1.breadth = 30.8;
+    	room1.height = 19.2;
+    // calculate and display the area and volume of the room
+ 	   cout << "Area of Room =  " << room1.calculate_area() << endl;
+  	  cout << "Volume of Room =  " << room1.calculate_volume() << endl;
+  	  return 0;
+}`
+        },
+        {
+            id: 2, title: "Car Class", category: "Basics", vizType: "object",
+            output: "Car 1 details:\nBrand: Toyota\nYear: 2020\n\nCar 2 details:\nBrand: Honda\nYear: 2022",
+            code: `/* write a c++ Program using class car that contains brand and year as a data member
+include member function displayInfo and create objects for the class car then display 
+the output of this program?*/
+#include <iostream>
+using namespace std;
+
+// Class definition
+class Car {
+public:
+    // Data members
+    string brand;
+    int year;
+
+    // Member function
+    void displayInfo() {
+        cout << "Brand: " << brand << endl;
+        cout << "Year: " << year << endl;
+    }
+};
+
+int main() {
+    // Creating objects
+    Car car1, car2;
+
+    // Assigning values to car1
+    car1.brand = "Toyota";
+    car1.year = 2020;
+
+    // Assigning values to car2
+    car2.brand = "Honda";
+    car2.year = 2022;
+
+    // Display info
+    cout << "Car 1 details:" << endl;
+    car1.displayInfo();
+
+    cout << "\\nCar 2 details:" << endl;
+    car2.displayInfo();
+
+    return 0;
+}`
+        },
+        {
+            id: 3, title: "Student & Car Inputs", category: "Basics", vizType: "multi",
+            output: "object s1 input\nobject s2 input\nobject c1 input\nobject c2 input\nstudent data for object s1\nName: John\nage: 20\nstudent data for object s2\nName: Doe\nage: 22\nstudent data for object c1\nTesla\n50000\nstudent data for object c2\nFord\n30000",
+            code: `/*Write a C++ program to create two classes student and car 
+with the string variable student name, car name, and an integer 
+variable roll number, car price and also create objects of both 
+class?*/
+#include<iostream>
+#include<bits/stdc++.h>
+using namespace std;
+
+class student{
+public:
+    string name;
+    int age;
+
+    void print_student_data(){
+        cout<<"Name: "<<name<<endl;
+        cout<<"age: "<<age;
+    }
+};
+
+class car{
+public:
+    string car_name;
+    int car_price;
+    
+    void print_car_data(){
+        cout<<car_name<<endl;
+        cout<<car_price;        
+    }
+};
+
+int main(){
+    student s1,s2;
+    car c1,c2;
+    
+    cout<<"object s1 input"<<endl;
+    cin>>s1.name;
+    cin>>s1.age;
+
+    cout<<"object s2 input"<<endl;
+    cin>>s2.name;
+    cin>>s2.age;
+
+cout<<"object c1 input"<<endl;
+    cin>>c1.name;
+    cin>>c1.price;
+
+    cout<<"object c2 input"<<endl;
+    cin>>c2.name;
+    cin>>c2.price;
+
+    cout<<"student data for object s1"<<endl;
+    s1.print_student_data();
+
+    cout<<"student data for object s2"<<endl;
+    s2.print_student_data();
+
+ cout<<"student data for object c1"<<endl;
+    c1.print_car_data();
+
+    cout<<"student data for object c2"<<endl;
+    c2.print_car_data();
+}`
+        },
+        {
+            id: 4, title: "Encapsulation (Rectangle)", category: "Encapsulation", vizType: "lock",
+            output: "Length = 8\nBreadth = 6\nArea = 48",
+            code: `/*write a C++ program to find area of rectangle Using the private Specifier*/
+
+#include <iostream>
+using namespace std;
+
+class Rectangle {
+   private:
+
+    // Variables required for area calculation
+    int length;
+    int breadth;
+
+   public:
+
+    // Setter function for length
+    void setLength(int len) {
+      length = len;
+    }
+
+    // Setter function for breadth
+    void setBreadth(int brth) {
+      breadth = brth;
+    }
+
+    // Getter function for length
+    int getLength() {
+      return length;
+    }
+
+    // Getter function for breadth
+    int getBreadth() {
+      return breadth;
+    }
+    // Function to calculate area
+    int getArea() {
+      return length * breadth;
+    }
+};
+
+int main() {
+  // Create object of Rectangle class
+  Rectangle rectangle1;
+
+  // Initialize length using Setter function
+  rectangle1.setLength(8);
+
+  // Initialize breadth using Setter function
+  rectangle1.setBreadth(6);
+
+  // Access length using Getter function
+  cout << "Length = " << rectangle1.getLength() << endl;
+
+  // Access breadth using Getter function
+  cout << "Breadth = " << rectangle1.getBreadth() << endl;
+
+  // Call getArea() function
+  cout << "Area = " << rectangle1.getArea();
+
+  return 0;
+}`
+        },
+        {
+            id: 5, title: "Encapsulation (Employee)", category: "Encapsulation", vizType: "lock",
+            output: "Employee Name: Alice\nEmployee Age: 25",
+            code: `/*Q.5 Write a C++ program to demonstrate encapsulation and data hiding using a class named Employee.
+The class should include:Private data members name (string) and age (int)
+Public methods:setData() to set name and age (with age validation)
+getName() to return the employee name
+getAge() to return the employee age
+In the main() function, create an object of the Employee class, set the data using setData() 
+method, and display the details using getter methods.*/
+#include <iostream>
+using namespace std;
+
+class Employee {
+  private:
+    string name;
+    int age;
+
+  public:
+    void setData(string empName, int empAge) {
+        name = empName;
+        if (empAge > 18)
+            age = empAge;
+        else
+            cout << "Age must be above 18." << endl;
+    }
+
+    string getName() {
+        return name;
+    }
+
+    int getAge() {
+        return age;
+    }
+};
+
+int main() {
+    Employee emp;
+
+    emp.setData("Alice", 25);
+    cout << "Employee Name: " << emp.getName() << endl;
+    cout << "Employee Age: " << emp.getAge() << endl;
+
+    return 0;
+}`
+        },
+        {
+            id: 6, title: "Default Constructor", category: "Constructors", vizType: "lifecycle",
+            output: "Name: Unknown\nRoll No: 0\nName: Unknown\nRoll No: 0",
+            code: `/*Write a C++ program to demonstrate the use of a default constructor. 
+Explain how the default constructor initializes the object.*/
+
+#include <iostream>
+using namespace std;
+
+// Class definition
+class Student {
+private:
+    string name;
+    int roll_no;
+
+public:
+    // Default constructor
+    Student() {
+        name = "Unknown";
+        roll_no = 0;
+    }
+
+    // Function to display student details
+    void display() {
+        cout << "Name: " << name << endl;
+        cout << "Roll No: " << roll_no << endl;
+    }
+};
+
+int main() {
+    // Object created using default constructor
+    Student s1,s2;
+
+    // Display default values
+    s1.display();
+    s2.display();
+
+    return 0;
+}`
+        },
+        {
+            id: 7, title: "Parameterized Constructor", category: "Constructors", vizType: "lifecycle",
+            output: "Area of Rectangle: 50",
+            code: `/*Write a C++ program to demonstrate the use of a parameterized constructor in a class 
+Rectangle. The constructor should accept the length and breadth of the rectangle, 
+and the class should include a function to calculate and display the area.*/
+
+#include <iostream>
+using namespace std;
+
+class Rectangle {
+private:
+    int length;
+    int breadth;
+
+public:
+    // Parameterized constructor
+    Rectangle(int l, int b) {
+        length = l;
+        breadth = b;
+    }
+
+    // Function to calculate area
+    void displayArea() {
+        int area = length * breadth;
+        cout << "Area of Rectangle: " << area << endl;
+    }
+};
+
+int main() {
+    // Creating object using parameterized constructor
+    Rectangle rect1(10, 5);
+
+    // Display area
+    rect1.displayArea();
+
+    return 0;
+}`
+        },
+        {
+            id: 8, title: "Copy Constructor", category: "Constructors", vizType: "clone",
+            output: "Original Student: Name: Amit, Roll No: 101\nCopied Student: Name: Amit, Roll No: 101",
+            code: `/*Write a C++ program to demonstrate the use of a copy constructor in a class Student.
+ The constructor should copy the data of one student object into another and display 
+ the copied data.*/
+
+#include <iostream>
+using namespace std;
+
+class Student {
+private:
+    string name;
+    int roll;
+
+public:
+    // Parameterized constructor
+    Student(string n, int r) {
+        name = n;
+        roll = r;
+    }
+
+    // Copy constructor
+    Student(const Student &s) {
+        name = s.name;
+        roll = s.roll;
+    }
+
+    // Function to display student details
+    void display() {
+        cout << "Name: " << name << ", Roll No: " << roll << endl;
+    }
+};
+
+int main() {
+    // Create object using parameterized constructor
+    Student student1("Amit", 101);
+
+    // Create another object using copy constructor
+    Student student2 = student1;
+
+    cout << "Original Student: ";
+    student1.display();
+
+    cout << "Copied Student: ";
+    student2.display();
+
+    return 0;
+}`
+        },
+        {
+            id: 9, title: "Constructor Overloading", category: "Constructors", vizType: "overload",
+            output: "Name: Unknown, Age: 0\nName: Nikita, Age: 0\nName: Nikita, Age: 21",
+            code: `#include <iostream>
+using namespace std;
+
+class Student {
+private:
+    string name;
+    int age;
+
+public:
+    // Default constructor
+    Student() {
+        name = "Unknown";
+        age = 0;
+    }
+
+    // Parameterized constructor (1 parameter)
+    Student(string n) {
+        name = n;
+        age = 0;
+    }
+
+    // Parameterized constructor (2 parameters)
+    Student(string n, int a) {
+        name = n;
+        age = a;
+    }
+
+    void display() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+int main() {
+    Student s1;               // Default constructor
+    Student s2("Nikita");     // 1 parameter constructor
+    Student s3("Nikita", 21); // 2 parameter constructor
+
+    s1.display();
+    s2.display();
+    s3.display();
+    return 0;
+}`
+        },
+        {
+            id: 10, title: "Destructor", category: "Constructors", vizType: "lifecycle",
+            output: "Constructor called. Student Created: Rahul, Roll: 101\nConstructor called. Student Created: Nishi, Roll: 102\nInside main function body.\nDestructor called. Student Destroyed: Nishi, Roll: 102\nDestructor called. Student Destroyed: Rahul, Roll: 101",
+            code: `/*Write a C++ program to create a class Student that contains name and roll as data 
+members. Use a constructor to initialize data members and a destructor to display 
+a message when the object is destroyed. Explain the working of destructor.*/
+#include <iostream>
+using namespace std;
+
+class Student {
+private:
+    string name;
+    int roll;
+
+public:
+    // Constructor
+    Student(string n, int r) {
+        name = n;
+        roll = r;
+        cout << "Constructor called. Student Created: " 
+             << name << ", Roll: " << roll << endl;
+    }
+
+    // Destructor
+    ~Student() {
+        cout << "Destructor called. Student Destroyed: " 
+             << name << ", Roll: " << roll << endl;
+    }
+};
+
+int main() {
+    // Object created
+    Student s1("Rahul", 101);
+    Student s2("Nishi", 102);
+
+    cout << "Inside main function body." << endl;
+
+    // When the main function ends, the destructor will be called automatically
+    return 0;
+}`
+        },
+        {
+            id: 11, title: "Simple Inheritance", category: "Inheritance", vizType: "tree",
+            output: "Name: Lakshita, Age: 20\nRoll Number: 101",
+            code: `/*Write a C++ program to demonstrate simple inheritance where a base class Person 
+contains name and age, and a derived class Student contains roll number. Use 
+inheritance to display student details.*/
+#include <iostream>
+using namespace std;
+
+// Base class
+class Person {
+public:
+    string name;
+    int age;
+
+    void getPersonData(string n, int a) {
+        name = n;
+        age = a;
+    }
+
+    void showPersonData() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+// Derived class (Simple Inheritance)
+class Student : public Person {
+public:
+    int roll;
+
+    void getStudentData(string n, int a, int r) {
+        // calling base class function
+        getPersonData(n, a);
+        roll = r;
+    }
+
+    void showStudentData() {
+        showPersonData(); // base class function
+        cout << "Roll Number: " << roll << endl;
+    }
+};
+
+int main() {
+    Student s1;
+    s1.getStudentData("Lakshita", 20, 101);
+    s1.showStudentData();
+    return 0;
+}`
+        },
+        {
+            id: 12, title: "Multiple Inheritance", category: "Inheritance", vizType: "tree",
+            output: "Roll Number: 101\nName: Prachi, Age: 20\nMath: 90, Science: 85",
+            code: `/*Write a program to create two base classes Person (containing name and age) and 
+Marks (containing math and science marks). Derive a class Student from both classes, 
+which also has a roll number. Use multiple inheritance to input and display complete 
+student details.*/
+#include <iostream>
+using namespace std;
+
+// Base class 1
+class Person {
+public:
+    string name;
+    int age;
+
+    void getPersonData(string n, int a) {
+        name = n;
+        age = a;
+    }
+
+    void showPersonData() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+// Base class 2
+class Marks {
+public:
+    int math, science;
+
+    void getMarks(int m, int s) {
+        math = m;
+        science = s;
+    }
+
+    void showMarks() {
+        cout << "Math: " << math << ", Science: " << science << endl;
+    }
+};
+
+// Derived class (Multiple Inheritance)
+class Student : public Person, public Marks {
+public:
+    int roll;
+
+    void getStudentData(string n, int a, int r, int m, int s) {
+        getPersonData(n, a);   // from Person
+        getMarks(m, s);        // from Marks
+        roll = r;
+    }
+
+    void showStudentData() {
+        cout << "Roll Number: " << roll << endl;
+        showPersonData();   // from Person
+        showMarks();        // from Marks
+    }
+};
+
+int main() {
+    Student s1;
+    s1.getStudentData("Prachi", 20, 101, 90, 85);
+    s1.showStudentData();
+    return 0;
+}`
+        },
+        {
+            id: 13, title: "Multilevel Inheritance", category: "Inheritance", vizType: "tree",
+            output: "Name: Sonakshi, Age: 20\nRoll Number: 101\nMarks: 95",
+            code: `/*Write a C++ program to demonstrate multilevel inheritance where class Person contains 
+name and age, class Student (derived from Person) contains roll number, and class Exam 
+(derived from Student) contains marks. Display the complete details of a student.*/
+#include <iostream>
+using namespace std;
+
+// Base class
+class Person {
+public:
+    string name;
+    int age;
+
+    void getPersonData(string n, int a) {
+        name = n;
+        age = a;
+    }
+
+    void showPersonData() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+// Derived from Person
+class Student : public Person {
+public:
+    int roll;
+
+    void getStudentData(string n, int a, int r) {
+        getPersonData(n, a); // calling base function
+        roll = r;
+    }
+
+    void showStudentData() {
+        showPersonData();
+        cout << "Roll Number: " << roll << endl;
+    }
+};
+
+// Derived from Student (multilevel)
+class Exam : public Student {
+public:
+    int marks;
+
+    void getExamData(string n, int a, int r, int m) {
+        getStudentData(n, a, r);
+        marks = m;
+    }
+
+    void showExamData() {
+        showStudentData();
+        cout << "Marks: " << marks << endl;
+    }
+};
+
+int main() {
+    Exam e1;
+    e1.getExamData("Sonakshi", 20, 101, 95);
+    e1.showExamData();
+    return 0;
+}`
+        },
+        {
+            id: 14, title: "Hierarchical Inheritance", category: "Inheritance", vizType: "tree",
+            output: "Rectangle Object:\nThis is a shape.\nArea of Rectangle = 50\n\nCircle Object:\nThis is a shape.\nArea of Circle = 153.86",
+            code: `/*Write a program where a base class Shape contains a method to display "This is a 
+shape". Two derived classes Rectangle and Circle inherit from Shape. Each derived 
+class should have its own method to display details. Demonstrate hierarchical inheritance.*/
+#include <iostream>
+using namespace std;
+
+// Base class
+class Shape {
+public:
+    void display() {
+        cout << "This is a shape." << endl;
+    }
+};
+
+// Derived class 1
+class Rectangle : public Shape {
+public:
+    void area(int l, int b) {
+        cout << "Area of Rectangle = " << (l * b) << endl;
+    }
+};
+
+// Derived class 2
+class Circle : public Shape {
+public:
+    void area(int r) {
+        cout << "Area of Circle = " << (3.14 * r * r) << endl;
+    }
+};
+
+int main() {
+    Rectangle rect;
+    Circle cir;
+
+    cout << "Rectangle Object:" << endl;
+    rect.display();         // Base class function
+    rect.area(10, 5);       // Derived class function
+
+    cout << endl;
+
+    cout << "Circle Object:" << endl;
+    cir.display();          // Base class function
+    cir.area(7);            // Derived class function
+
+    return 0;
+}`
+        },
+        {
+            id: 15, title: "Hybrid Inheritance", category: "Inheritance", vizType: "tree",
+            output: "Result Details:\nName: Nikita, Age: 20\nRoll Number: 101\nSalary: 50000\nMarks: 95",
+            code: `/*Write a program where:Base class Person contains name and age.Class Student inherits 
+from Person and has roll number.Class Teacher inherits from Person and has salary.
+Class Result inherits from both Student and Teacher and has marks.Demonstrate hybrid 
+inheritance in C++.*/
+#include <iostream>
+using namespace std;
+
+// Base class
+class Person {
+public:
+    string name;
+    int age;
+
+    void getPersonData(string n, int a) {
+        name = n;
+        age = a;
+    }
+
+    void showPersonData() {
+        cout << "Name: " << name << ", Age: " << age << endl;
+    }
+};
+
+// Derived class 1 (virtual inheritance)
+class Student : virtual public Person {
+public:
+    int roll;
+    void getStudentData(int r) {
+        roll = r;
+    }
+    void showStudentData() {
+        cout << "Roll Number: " << roll << endl;
+    }
+};
+
+// Derived class 2 (virtual inheritance)
+class Teacher : virtual public Person {
+public:
+    double salary;
+    void getTeacherData(double s) {
+        salary = s;
+    }
+    void showTeacherData() {
+        cout << "Salary: " << salary << endl;
+    }
+};
+
+// Derived class from Student and Teacher (Hybrid)
+class Result : public Student, public Teacher {
+public:
+    int marks;
+    void getResultData(string n, int a, int r, double s, int m) {
+        getPersonData(n, a);   // from Person (virtual inheritance avoids duplication)
+        getStudentData(r);
+        getTeacherData(s);
+        marks = m;
+    }
+
+    void showResultData() {
+        showPersonData();
+        showStudentData();
+        showTeacherData();
+        cout << "Marks: " << marks << endl;
+    }
+};
+
+int main() {
+    Result r1;
+    r1.getResultData("Nikita", 20, 101, 50000, 95);
+
+    cout << "Result Details:" << endl;
+    r1.showResultData();
+
+    return 0;
+}`
+        },
+        {
+            id: 16, title: "Function Overriding", category: "Polymorphism", vizType: "tree",
+            output: "Dog barks.\nCat meows.",
+            code: `/*Q.16 Write a C++ program to demonstrate function overriding using a virtual function.
+Explain how runtime polymorphism works when a base class pointer calls an 
+overridden function in the derived class.*/
+
+#include <iostream>
+using namespace std;
+
+// Base class
+class Animal {
+public:
+    // Virtual function allows runtime polymorphism
+    virtual void sound() {
+        cout << "Animals make different sounds." << endl;
+    }
+};
+
+// Derived class
+class Dog : public Animal {
+public:
+    // Function overriding
+    void sound() override {
+        cout << "Dog barks." << endl;
+    }
+};
+
+// Another derived class
+class Cat : public Animal {
+public:
+    void sound() override {
+        cout << "Cat meows." << endl;
+    }
+};
+
+int main() {
+    Animal *ptr;  // Base class pointer
+
+    Dog d;
+    Cat c;
+
+    // Pointing to Dog object
+    ptr = &d;
+    ptr->sound();   // Calls Dog's sound() — runtime binding
+
+    // Pointing to Cat object
+    ptr = &c;
+    ptr->sound();   // Calls Cat's sound() — runtime binding
+
+    return 0;
+}`
+        },
+        {
+            id: 17, title: "Function Overloading", category: "Polymorphism", vizType: "overload",
+            output: "Sum of two integers (5 + 10): 15\nSum of three integers (2 + 4 + 6): 12\nSum of two floats (3.5 + 2.8): 6.3",
+            code: `/*Q. 17 Write a C++ program to demonstrate the concept of Function Overloading.
+Explain how multiple functions with the same name can perform different tasks 
+based on the number or type of arguments passed.*/
+
+#include <iostream>
+using namespace std;
+
+// Function Overloading Example
+class MathOperations {
+public:
+    // Function to add two integers
+    int add(int a, int b) {
+        return a + b;
+    }
+
+    // Function to add three integers
+    int add(int a, int b, int c) {
+        return a + b + c;
+    }
+
+    // Function to add two floating-point numbers
+    float add(float x, float y) {
+        return x + y;
+    }
+};
+
+int main() {
+    MathOperations m;
+
+    cout << "Sum of two integers (5 + 10): " << m.add(5, 10) << endl;
+    cout << "Sum of three integers (2 + 4 + 6): " << m.add(2, 4, 6) << endl;
+    cout << "Sum of two floats (3.5 + 2.8): " << m.add(3.5f, 2.8f) << endl;
+
+    return 0;
+}`
+        },
+        {
+            id: 18, title: "Operator Overloading", category: "Polymorphism", vizType: "process",
+            output: "16+i13",
+            code: `/*Ques. 18 Write a C++ program to demonstrate Operator Overloading.
+Create a class that overloads the ‘+’ operator to add two complex numbers.*/
+
+#include<iostream>
+using namespace std;
+class complex {
+	private:
+		int real,imag;
+		public:
+			complex(int r=0,int i=0)
+			{
+				real=r;
+				imag=i;
+			}
+			complex operator +(complex const &obj)
+			{
+				complex res;
+				res.real=real+obj.real;
+				res.imag=imag+obj.imag;
+				return res;
+			}
+			void print()
+			{
+				cout<<real<<"+i"<<imag;
+			}
+};
+int main()
+{
+	complex c1(12,7),c2(4,6);
+	complex c3=c1+c2;
+	c3.print();
+	return 0;
+}`
+        },
+        {
+            id: 19, title: "Class Template", category: "Advanced", vizType: "template",
+            output: "Maximum (int): 25\nMaximum (float): 5.5\nMaximum (char): Z",
+            code: `/*Q19.Write a C++ program to create a class template that stores two values and 
+returns the larger one.*/
+
+#include <iostream>
+using namespace std;
+
+// Class Template
+template <class T>
+class Compare {
+private:
+    T a, b;
+public:
+    Compare(T x, T y) {
+        a = x;
+        b = y;
+    }
+
+    T getMax() {
+        return (a > b) ? a : b;
+    }
+};
+
+int main() {
+    Compare<int> obj1(10, 25);
+    cout << "Maximum (int): " << obj1.getMax() << endl;
+
+    Compare<float> obj2(5.5, 3.2);
+    cout << "Maximum (float): " << obj2.getMax() << endl;
+
+    Compare<char> obj3('A', 'Z');
+    cout << "Maximum (char): " << obj3.getMax() << endl;
+
+    return 0;
+}`
+        },
+        {
+            id: 20, title: "Abstraction", category: "Advanced", vizType: "lock",
+            output: "Engine started...\nFuel level checked...\nCar has started successfully!",
+            code: `/*Ques.20 Write a C++ program to demonstrate the concept of Abstraction using classes.
+Create a class Car that hides the internal details of how a car starts and only 
+exposes a simple function to the user.*/
+
+#include <iostream>
+using namespace std;
+
+// Abstraction 
+class Car {
+public:
+    void startCar() {   // Public function (visible to user)
+        startEngine();
+        checkFuel();
+        cout << "Car has started successfully!" << endl;
+    }
+
+private:
+    void startEngine() {    // Internal implementation (hidden)
+        cout << "Engine started..." << endl;
+    }
+
+    void checkFuel() {      // Internal implementation (hidden)
+        cout << "Fuel level checked..." << endl;
+    }
+};
+
+int main() {
+    Car c;          // Create object of Car
+    c.startCar();   // Only high-level function is accessible
+    return 0;
+}`
+        },
+        {
+            id: 21, title: "File Handling", category: "Advanced", vizType: "stream",
+            output: "Writing to file...\nData written successfully.\n\nReading data from file:\nHello Students!\nWelcome to File Handling in C++.\n\nData appended successfully.\n\nFinal file contents:\nHello Students!\nWelcome to File Handling in C++.\nThis line is appended to the file.\nFile Handling makes data storage easy!",
+            code: `/*Q21.Write a C++ program to understand file handling techniques*/
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+int main() {
+    string line;
+
+    // -------------------------------
+    // 1?? Writing to a file
+    // -------------------------------
+    ofstream outFile("file_demo.txt");  // Create or overwrite file
+    if (!outFile) {
+        cout << "Error creating file!" << endl;
+        return 1;
+    }
+
+    cout << "Writing to file..." << endl;
+    outFile << "Hello Students!" << endl;
+    outFile << "Welcome to File Handling in C++." << endl;
+    outFile.close();
+    cout << "Data written successfully.\n" << endl;
+
+    // -------------------------------
+    // 2?? Reading from the file
+    // -------------------------------
+    ifstream inFile("file_demo.txt");   // Open file for reading
+    if (!inFile) {
+        cout << "Error opening file for reading!" << endl;
+        return 1;
+    }
+
+    cout << "Reading data from file:" << endl;
+    while (getline(inFile, line)) {
+        cout << line << endl;
+    }
+    inFile.close();
+
+    // -------------------------------
+    // 3?? Appending data to the file
+    // -------------------------------
+    ofstream appendFile("file_demo.txt", ios::app);  // Open in append mode
+    if (!appendFile) {
+        cout << "Error opening file for appending!" << endl;
+        return 1;
+    }
+
+    appendFile << "This line is appended to the file." << endl;
+    appendFile << "File Handling makes data storage easy!" << endl;
+    appendFile.close();
+    cout << "\nData appended successfully.\n" << endl;
+
+    // -------------------------------
+    // 4?? Reading again to confirm
+    // -------------------------------
+    ifstream finalFile("file_demo.txt");
+    cout << "Final file contents:" << endl;
+    while (getline(finalFile, line)) {
+        cout << line << endl;
+    }
+    finalFile.close();
+
+    return 0;
+}`
+        },
+        {
+            id: 22, title: "Exception Handling", category: "Advanced", vizType: "process",
+            output: "Enter numerator: 10\nEnter denominator: 0\nError: Division by zero is not allowed!\nProgram ended normally.",
+            code: `/*Ques.22Write a C++ program to demonstrate Exception Handling using try, throw, and catch.
+The program should take two numbers and perform division.
+If the denominator is zero, it should throw and handle an exception.*/
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int numerator, denominator;
+    float result;
+
+    cout << "Enter numerator: ";
+    cin >> numerator;
+
+    cout << "Enter denominator: ";
+    cin >> denominator;
+
+    try {
+        if (denominator == 0) {              // Error condition
+            throw denominator;               // Throwing an exception
+        }
+
+        result = (float)numerator / denominator;
+        cout << "Result = " << result << endl;
+    }
+
+    catch (int ex) {                         // Catching integer exception
+        cout << "Error: Division by zero is not allowed!" << endl;
+    }
+
+    cout << "Program ended normally." << endl;
+
+    return 0;
+}`
+        }
+    ];
+
+    // --- APP LOGIC ---
+    const app = {
+        currentIndex: 0,
+        completed: new Set(),
+
+        init() {
+            this.renderNav();
+            this.renderChart();
+            this.showDashboard();
+            this.updateGlobalProgress();
+        },
+
+        renderNav() {
+            const container = document.getElementById('nav-container');
+            const groups = labData.reduce((acc, curr) => {
+                if(!acc[curr.category]) acc[curr.category] = [];
+                acc[curr.category].push(curr);
+                return acc;
+            }, {});
+
+            container.innerHTML = Object.entries(groups).map(([cat, items]) => `
+                <div class="mb-4">
+                    <h5 class="text-[10px] font-bold text-slate-500 uppercase px-4 mb-2 tracking-widest">${cat}</h5>
+                    <div class="space-y-1">
+                        ${items.map(item => `
+                            <button onclick="app.loadExperiment(${labData.findIndex(x => x.id === item.id)})" 
+                                class="w-full text-left px-4 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-all group flex items-center justify-between">
+                                <span class="truncate">Q${item.id}: ${item.title}</span>
+                                <span class="text-[10px] opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        },
+
+        showDashboard() {
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('experiment-view').classList.add('hidden');
+            document.getElementById('experiment-view').classList.remove('flex');
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            if(window.innerWidth >= 768) document.getElementById('sidebar').classList.remove('-translate-x-full');
+        },
+
+        loadExperiment(idx) {
+            this.currentIndex = idx;
+            const data = labData[idx];
+            
+            // Toggle Views
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('experiment-view').classList.remove('hidden');
+            document.getElementById('experiment-view').classList.add('flex');
+
+            // Populate Info
+            document.getElementById('exp-title').textContent = `${data.id}. ${data.title}`;
+            document.getElementById('exp-category').textContent = data.category;
+            
+            // Extract Question
+            const firstComment = data.code.match(/\/\*([\s\S]*?)\*\//);
+            document.getElementById('exp-question').textContent = firstComment ? firstComment[1].trim() : "See code comments for details.";
+
+            // Load Code (Raw Text)
+            document.getElementById('code-editor').value = data.code;
+            document.getElementById('terminal-output').innerHTML = '<span class="text-slate-500">System Ready. Click RUN CODE.</span>';
+
+            this.renderVisualizer(data);
+            this.updateGlobalProgress();
+
+            document.getElementById('btn-prev').disabled = idx === 0;
+            document.getElementById('btn-next').disabled = idx === labData.length - 1;
+        },
+
+        prevExp() { if(this.currentIndex > 0) this.loadExperiment(this.currentIndex - 1); },
+        nextExp() { if(this.currentIndex < labData.length - 1) this.loadExperiment(this.currentIndex + 1); },
+
+        // --- ROBUST COPY FUNCTION ---
+        copyCode() {
+            const editor = document.getElementById('code-editor');
+            const originalText = editor.value; // Grab raw text
+
+            // Fallback for secure context issues
+            if (!navigator.clipboard) {
+                this.execCommandCopy(originalText);
+                return;
+            }
+
+            navigator.clipboard.writeText(originalText).then(() => {
+                this.showCopyFeedback('COPIED!');
+            }).catch(err => {
+                console.warn('Clipboard API failed, trying execCommand', err);
+                this.execCommandCopy(originalText);
+            });
+        },
+
+        execCommandCopy(text) {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed"; // Avoid scrolling to bottom
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                this.showCopyFeedback(successful ? 'COPIED!' : 'FAILED');
+            } catch (err) {
+                console.error('Fallback copy failed', err);
+                alert('Copy not supported on this device/browser security context.');
+            }
+            
+            document.body.removeChild(textArea);
+        },
+
+        showCopyFeedback(msg) {
+            const btn = document.getElementById('copy-text');
+            const original = btn.textContent;
+            btn.textContent = msg;
+            setTimeout(() => btn.textContent = original, 2000);
+        },
+
+        // --- SIMULATED RUNNER WITH BASIC PARSING ---
+        async runCode() {
+            const editor = document.getElementById('code-editor');
+            const term = document.getElementById('terminal-output');
+            const currentCode = editor.value;
+
+            // 1. Show Loading State
+            term.innerHTML = `<span class="text-white">Compiling via Piston API...</span><br><span class="text-indigo-400">Request sent...</span><br>`;
+
+            // 2. Prepare Data for Piston API
+            const data = {
+                language: "cpp",
+                version: "10.2.0", // GCC version
+                files: [
+                    {
+                        name: "main.cpp",
+                        content: currentCode
+                    }
+                ],
+                stdin: "", // You can add an input field for this later if needed
+            };
+
+            // Check if code uses cin and prompt for input
+            if (currentCode.includes("cin")) {
+                const userInput = window.prompt("Input required for program (cin):");
+                if (userInput !== null) {
+                    data.stdin = userInput;
+                }
+            }
+
+            try {
+                // 3. Send Request
+                const response = await fetch("https://emkc.org/api/v2/piston/execute", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                // 4. Handle Output
+                term.innerHTML = ''; // Clear loading message
+                if (result.run) {
+                    // Check for stderr (errors) or stdout (success)
+                    if (result.run.stderr) {
+                        term.innerHTML += `<br><span class="text-red-400">Compilation Error:</span><br>${result.run.stderr.replace(/\n/g, '<br>')}`;
+                    } else {
+                        term.innerHTML += `<br><span class="text-emerald-500">Output:</span><br>${result.run.stdout.replace(/\n/g, '<br>')}`;
+                    }
+                    term.innerHTML += '<br><span class="text-slate-500">Program exited.</span>';
+                    
+                    // Mark as completed if run successfully (no stderr)
+                    if (!result.run.stderr) {
+                        this.completed.add(this.currentIndex);
+                        this.updateGlobalProgress();
+                    }
+                } else {
+                    throw new Error("Invalid response from server");
+                }
+
+            } catch (e) {
+                term.innerHTML += `<br><span class="text-red-400">API Error:</span><br>${e.message}`;
+                console.error(e);
+            }
+        },
+
+        typeOutput(text, element) {
+            let i = 0;
+            const writer = () => {
+                if(i < text.length) {
+                    const char = text.charAt(i);
+                    element.innerHTML += char === '\n' ? '<br>' : char;
+                    i++;
+                    element.scrollTop = element.scrollHeight;
+                    setTimeout(writer, 10);
+                } else {
+                    element.innerHTML += '<span class="cursor-blink text-emerald-500">_</span>';
+                }
+            };
+            writer();
+        },
+
+        renderVisualizer(data) {
+            const container = document.getElementById('viz-container');
+            const box = (label, col="bg-slate-800 border-slate-600 text-slate-300") => 
+                `<div class="${col} border-2 p-2 rounded shadow-sm font-bold text-[10px] text-center min-w-[80px] z-10">${label}</div>`;
+            
+            let html = `<div class="text-2xl font-bold text-slate-700">CPP</div>`;
+
+            if (data.vizType === 'tree') {
+                html = `<div class="flex flex-col items-center gap-2">
+                    ${box("Base", "bg-indigo-900 border-indigo-700 text-indigo-200")}
+                    <div class="h-4 w-px bg-slate-600"></div>
+                    <div class="flex gap-4">
+                        ${box("Derived", "bg-emerald-900 border-emerald-700 text-emerald-200")}
+                    </div>
+                </div>`;
+            } else if (data.vizType === 'lock') {
+                html = `<div class="flex gap-4 items-center">
+                    <div class="p-3 bg-red-900/30 border border-red-900 rounded-lg text-center">
+                        <div class="text-lg">🔒</div><div class="text-[8px] text-red-400 mt-1">PRIVATE</div>
+                    </div>
+                    <div class="text-slate-600">➜</div>
+                    <div class="p-3 bg-green-900/30 border border-green-900 rounded-lg text-center">
+                        <div class="text-lg">🔓</div><div class="text-[8px] text-green-400 mt-1">PUBLIC</div>
+                    </div>
+                </div>`;
+            } else if (data.vizType === 'object') {
+                html = `<div class="bg-white/5 border border-white/10 p-3 rounded-lg w-32">
+                    <div class="text-[8px] font-bold text-slate-500 mb-2 uppercase">Heap Memory</div>
+                    <div class="space-y-1">
+                        <div class="h-1.5 w-full bg-indigo-500/50 rounded"></div>
+                        <div class="h-1.5 w-3/4 bg-indigo-500/30 rounded"></div>
+                    </div>
+                </div>`;
+            } else if (data.vizType === 'stream') {
+                html = `<div class="flex items-center gap-2">
+                    <div class="text-[10px] bg-slate-800 p-2 rounded">Code</div>
+                    <div class="h-0.5 w-8 bg-indigo-500 animate-pulse"></div>
+                    <div class="text-[10px] bg-white text-black p-2 rounded border-2 border-slate-600">File.txt</div>
+                </div>`;
+            }
+
+            container.innerHTML = html;
+        },
+
+        updateGlobalProgress() {
+            const pct = Math.round((this.completed.size / labData.length) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-percent').textContent = `${pct}%`;
+        },
+
+        renderChart() {
+            const ctx = document.getElementById('topicChart').getContext('2d');
+            const counts = labData.reduce((acc, curr) => {
+                acc[curr.category] = (acc[curr.category] || 0) + 1;
+                return acc;
+            }, {});
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(counts),
+                    datasets: [{
+                        data: Object.values(counts),
+                        backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#64748b', '#ec4899', '#06b6d4'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#94a3b8' } } },
+                    cutout: '70%'
+                }
+            });
+        }
+    };
+
+    // Mobile menu toggle
+    document.getElementById('mobile-menu-btn').onclick = () => {
+        document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    };
+
+    window.onload = () => app.init();
+</script>
+</body>
+</html>
